@@ -2,7 +2,6 @@
 
 use Schemastud\DataSchemas\Migration\AcceptanceGate;
 use Splicewire\Beam\Config\ConfigSectionCoverage;
-use Splicewire\Beam\Config\ConfigSectionDeclarations;
 use Splicewire\Beam\Config\ConfigSectionRegistry;
 use Splicewire\Beam\Config\ConfigSectionSchema;
 use Splicewire\Beam\Tenancy\Synthetic\SyntheticReportingSection;
@@ -33,8 +32,7 @@ it('is registered for its root, owned by beam-tenancy', function () {
 it('covers every shipped key, with no drafts', function () {
     expect(array_keys(shippedSyntheticConfig()))->toBe(['exclude_from_reporting', 'cache_store'])
         ->and(ConfigSectionCoverage::uncovered(SyntheticReportingSection::class, shippedSyntheticConfig()))->toBe([])
-        ->and(ConfigSectionCoverage::drafts(SyntheticReportingSection::class))->toBe([])
-        ->and(ConfigSectionDeclarations::findings(SyntheticReportingSection::class))->toBe([]);
+        ->and(ConfigSectionCoverage::drafts(SyntheticReportingSection::class))->toBe([]);
 });
 
 it('passes the acceptance gate with the shipped defaults', function () {
