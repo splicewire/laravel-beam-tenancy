@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e17ef490cf204c59d68a50064f690dfe",
+    "content-hash": "bc4a16c5a620e9459fa4edb2c1c76893",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -15377,7 +15377,6 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "rushing/laravel-permission-cascade": 20,
         "rushing/laravel-popcorn": 20,
         "rushing/laravel-postgres-rls": 20,
         "rushing/laravel-schema-convergence": 20,
