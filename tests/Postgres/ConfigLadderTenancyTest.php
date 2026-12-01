@@ -12,6 +12,7 @@ use Splicewire\Beam\Config\Overrides\ConfigTenantOverlay;
 use Splicewire\Beam\Enums\ConfigTier;
 use Splicewire\Beam\Enums\Modality;
 use Splicewire\Beam\Facades\Beam;
+use Splicewire\Beam\Localization\CodedValidationException;
 use Splicewire\Beam\Tenancy\Commands\PoolsMove;
 use Splicewire\Beam\Tenancy\Config\TenantConfigOverrideImporter;
 use Splicewire\Beam\Tenancy\Config\TenantConfigOverridePublisher;
@@ -20,6 +21,7 @@ use Splicewire\Beam\Tenancy\Features\TenantRoleAlias;
 use Splicewire\Beam\Tenancy\Tenant;
 use Splicewire\Beam\Tenancy\TenantDataOverrideSource;
 use Splicewire\Beam\Tenancy\Tests\Fixtures\ConfigLadder\ChatLadderSection;
+use Splicewire\Beam\Tenancy\Tests\Fixtures\ConfigLadder\CheckedLadderSection;
 use Splicewire\Beam\Tenancy\Tests\Fixtures\ConfigLadder\FailingImportStore;
 use Splicewire\Beam\Tenancy\Tests\Fixtures\ConfigLadder\LadderSection;
 use Splicewire\Beam\Tenancy\Tests\Fixtures\ConfigLadder\LegacySecretSection;
@@ -1551,3 +1553,126 @@ it('expands a cut-over tenant\'s role through its legacy provider when the ladde
         ->and(cs16ChatInside($alpha)['provider'])->toBeNull('the precondition: the ladder resolves no provider')
         ->and(cs16lpFastIn($alpha, $alpha))->toBe('stale-fast');
 });
+
+/*
+ * config-sections ticket 34 (beam-tenancy half): a section that implements ChecksOverrides judges a tenant's write by the
+ * tenant's candidate, which carries the operator's published value, under stancl's real bootstrappers on each storage
+ * shape of 07's dataset. {@see CheckedLadderSection} says "a needs b"; the operator tier is central.
+ */
+function cs34Checked(): void
+{
+    CheckedLadderSection::$calls = [];
+    config()->set('cs34', ['a' => false, 'b' => [], 'label' => 'base']);
+    app(ConfigSectionRegistry::class)->section(CheckedLadderSection::class, owner: 'host');
+}
+
+function cs34OperatorPublish(array $ops): void
+{
+    $store = app(ConfigOverrideStore::class)->forTier(ConfigTier::Operator);
+    $store->saveDraft('cs34', $ops);
+    $store->publish('cs34');
+}
+
+/** Run `$fn` with the tenant-tier store inside `$tenant`'s own hop. */
+function cs34InHop(Tenant $tenant, Closure $fn): mixed
+{
+    tenancy()->initialize($tenant);
+
+    try {
+        $store = app(ConfigOverrideStore::class);
+        expect($store->tier())->toBe(ConfigTier::Tenant);
+
+        return $fn($store);
+    } finally {
+        tenancy()->end();
+    }
+}
+
+function cs34Refused(Closure $write): CodedValidationException
+{
+    try {
+        $write();
+    } catch (CodedValidationException $e) {
+        return $e;
+    }
+
+    test()->fail('The write was admitted; the section check should have refused it.');
+}
+
+it('refuses a tenant save by the operator value it inherits, leaves its storage empty, and admits it once the operator publishes one (34)', function (Closure $make, string $shape) {
+    cs07Bootstrappers();
+    cs34Checked();
+    [$alpha, $bravo] = $make();
+
+    $refusal = cs34Refused(fn () => cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->saveDraft('cs34', [['pointer' => '/a', 'op' => 'set', 'value' => true]])));
+    expect($refusal->codes())->toBe(['/a' => ['fixture_code']])
+        ->and(end(CheckedLadderSection::$calls)['tier'])->toBe(ConfigTier::Tenant)
+        ->and(end(CheckedLadderSection::$calls)['candidate'])->toBe(['a' => true, 'b' => [], 'label' => 'base']);
+    cs34InHop($alpha, fn () => expect(DB::table(Beam::table('config_scopes'))->where('section', 'cs34')->count())->toBe(0, "the refused first save leaves no scope row in alpha's storage"));
+
+    cs34OperatorPublish([['pointer' => '/b', 'op' => 'set', 'value' => ['reviewer']]]);
+    cs34InHop($alpha, function (ConfigOverrideStore $store) {
+        $store->saveDraft('cs34', [['pointer' => '/a', 'op' => 'set', 'value' => true]]);
+        $store->publish('cs34');
+    });
+    expect(end(CheckedLadderSection::$calls)['candidate'])->toBe(['a' => true, 'b' => ['reviewer'], 'label' => 'base'], "alpha's candidate carries the operator's published b");
+
+    tenancy()->initialize($alpha);
+    expect(config('cs34.a'))->toBeTrue()->and(config('cs34.b'))->toBe(['reviewer']);
+    if ($shape === 'remote') {
+        expect(DB::connection('tenant')->selectOne('select inet_server_port() as p')->p)->toBe((int) getenv('CS07_PG2_PORT'), "alpha's rows are on the second server");
+    }
+    tenancy()->end();
+    expect(config('cs34.a'))->toBeFalse('the central context never sees alpha');
+
+    cs34InHop($bravo, fn () => expect(DB::table(Beam::table('config_scopes'))->where('section', 'cs34')->count())->toBe(0, "bravo holds none of alpha's rows"));
+    expect(DB::connection('central')->table(Beam::table('config_scopes'))->where('section', 'cs34')->count())->toBe(1, "central holds the operator's scope only");
+})->with('cs07 storage');
+
+it('refuses a tenant publish whose draft the operator made stale, leaving the pin and the hop unmoved, and admits the rollback (34)', function (Closure $make, string $shape) {
+    cs07Bootstrappers();
+    cs34Checked();
+    [$alpha] = $make();
+
+    cs34OperatorPublish([['pointer' => '/b', 'op' => 'set', 'value' => ['reviewer']]]);
+    $older = cs34InHop($alpha, function (ConfigOverrideStore $store) {
+        $store->saveDraft('cs34', [['pointer' => '/label', 'op' => 'set', 'value' => 'tenant']]);
+        $store->publish('cs34');
+
+        return (string) $store->scope('cs34')->published_version;
+    });
+    $head = cs34InHop($alpha, function (ConfigOverrideStore $store) {
+        $store->saveDraft('cs34', [['pointer' => '/a', 'op' => 'set', 'value' => true]]);
+
+        return (string) $store->scope('cs34')->head_version;
+    });
+
+    // The operator empties b after alpha saved: alpha's draft is now a-without-b.
+    cs34OperatorPublish([['pointer' => '/b', 'op' => 'set', 'value' => []]]);
+
+    $refusal = cs34Refused(fn () => cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->publish('cs34')));
+    expect($refusal->codes())->toBe(['/a' => ['fixture_code']]);
+    expect(cs34InHop($alpha, fn (ConfigOverrideStore $store) => (string) $store->scope('cs34')->published_version))->toBe($older, 'the pin is unmoved');
+    expect(cs34Inside($alpha))->toBe(['a' => false, 'label' => 'tenant'], 'nothing new was applied in the hop');
+
+    $refusal = cs34Refused(fn () => cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->publishVersion('cs34', $head)));
+    expect($refusal->codes())->toBe(['/a' => ['fixture_code']]);
+
+    cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->publishVersion('cs34', null));
+    expect(cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->scope('cs34')->published_version))->toBeNull('a move to null is never checked')
+        ->and(cs34Inside($alpha))->toBe(['a' => false, 'label' => 'base']);
+    cs34InHop($alpha, fn (ConfigOverrideStore $store) => $store->publishVersion('cs34', $older));
+    expect(cs34Inside($alpha))->toBe(['a' => false, 'label' => 'tenant'], 'a move to an older version is never checked');
+})->with('cs07 storage');
+
+/** @return array{a: mixed, label: mixed} what `config()` holds inside `$tenant`'s hop */
+function cs34Inside(Tenant $tenant): array
+{
+    tenancy()->initialize($tenant);
+
+    try {
+        return ['a' => config('cs34.a'), 'label' => config('cs34.label')];
+    } finally {
+        tenancy()->end();
+    }
+}
