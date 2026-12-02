@@ -62,6 +62,7 @@ use Splicewire\Beam\Tenancy\Doctor\MachineIdentityOnMembershipPivotAudit;
 use Splicewire\Beam\Tenancy\Doctor\PooledStorageAudit;
 use Splicewire\Beam\Tenancy\Doctor\PooledStorageFrameAudit;
 use Splicewire\Beam\Tenancy\Doctor\PooledTenantMarkersAudit;
+use Splicewire\Beam\Tenancy\Doctor\RoleResidencyAudit;
 use Splicewire\Beam\Tenancy\Doctor\TenantHostAudit;
 use Splicewire\Beam\Tenancy\Domains\NullDomainProvider;
 use Splicewire\Beam\Tenancy\Http\Middleware\InitializeTenancyBySoleTenant;
@@ -948,6 +949,15 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
             $this->app->make(BeamDoctorManifest::class)->register(
                 'splicewire/laravel-beam-tenancy',
                 TenantHostAudit::class,
+            );
+
+            // ADVISORY (splicewire-app ADR-0226): role and permission assignments on an authenticated guard stored
+            // where the bound Spatie model never reads them, the residue of a pin that moved without a data migration.
+            // Whether a host pins its permission models at all is a host fact, and the rows are live data awaiting a
+            // migration, so it warns and never gates.
+            $this->app->make(BeamDoctorManifest::class)->register(
+                'splicewire/laravel-beam-tenancy',
+                RoleResidencyAudit::class,
             );
 
             // GATES (pooled-storage ticket 06): a pooled tenant whose session-setting marker names
