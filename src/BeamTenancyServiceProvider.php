@@ -109,6 +109,7 @@ use Stancl\Tenancy\Middleware;
 class BeamTenancyServiceProvider extends PackageServiceProvider
 {
     use ScopesRegistrant;
+    use Concerns\WiresTenantSeatRecipients;
 
     /** Every registry write in register()/boot() that names no `$by` records this package. */
     protected function registrant(): string
@@ -808,6 +809,9 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
 
         $this->registerStatusPresentation();
         $this->bindTenantModel();
+
+        // beam-facade 160: the to_roles/to_teams kinds over tenant seats, only where the teams estate is declared absent.
+        $this->bootTenantSeatRecipients();
 
         // credential-scope 08: the roster reads (TenantMemberController roles, index) ask a scoped token for
         // `{tenant}.view-members`; offered to the widest token set, read lazily so the bound tenant model names it.

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bc4a16c5a620e9459fa4edb2c1c76893",
+    "content-hash": "c916035b729b4c88590808c0f4a5f7d7",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -13919,6 +13919,85 @@
             "time": "2026-09-09T18:20:24+00:00"
         },
         {
+            "name": "rushing/laravel-notification-status",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/stephenr85/laravel-notification-status.git",
+                "reference": "cd880d21e7260da438675d25576a8e3dea43df4f"
+            },
+            "require": {
+                "illuminate/contracts": "^11.0|^12.0|^13.0",
+                "illuminate/database": "^11.0|^12.0|^13.0",
+                "illuminate/notifications": "^11.0|^12.0|^13.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "php": "^8.2",
+                "rushing/laravel-schema-convergence": "*"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.0",
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "pestphp/pest": "^2.0|^3.0",
+                "pestphp/pest-plugin-laravel": "^2.0|^3.0",
+                "wikimedia/composer-merge-plugin": "^2.1"
+            },
+            "default-branch": true,
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0.x-dev"
+                },
+                "laravel": {
+                    "providers": [
+                        "Rushing\\NotificationStatus\\NotificationStatusServiceProvider"
+                    ]
+                },
+                "merge-plugin": {
+                    "include": [
+                        "composer.local.json"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Rushing\\NotificationStatus\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Rushing\\NotificationStatus\\Tests\\": "tests/",
+                    "Rushing\\NotificationStatus\\Examples\\": "examples/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php vendor/bin/pest"
+                ],
+                "lint": [
+                    "vendor/bin/pint"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Stephen Rushing",
+                    "email": "stephen@rushing.dev"
+                }
+            ],
+            "description": "Durable delivery source-of-truth for Laravel notifications — a per-notification pending/sent/failed/given_up ledger over the native notification events, with a retry-policy seam and serialize-based replay.",
+            "keywords": [
+                "delivery",
+                "laravel",
+                "notifications",
+                "outbox",
+                "replay",
+                "retry"
+            ],
+            "time": "2026-11-21T00:40:31+00:00"
+        },
+        {
             "name": "rushing/laravel-saloon-kernel",
             "version": "dev-main",
             "source": {
@@ -14991,6 +15070,92 @@
             "time": "2025-02-07T05:00:38+00:00"
         },
         {
+            "name": "splicewire/laravel-beam-notifications",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/splicewire/laravel-beam-notifications.git",
+                "reference": "b780247cdfcb0ff10a7cffbb26b0b57d6b7a7180"
+            },
+            "require": {
+                "illuminate/contracts": "^11.0|^12.0|^13.0",
+                "illuminate/notifications": "^11.0|^12.0|^13.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "php": "^8.2",
+                "rushing/laravel-data-filters": "*",
+                "rushing/laravel-notification-status": "*",
+                "rushing/laravel-popcorn": "*",
+                "rushing/laravel-schema-convergence": "*",
+                "schemastud/laravel-data-schemas": "*",
+                "spatie/laravel-data": "^4.0|^5.0",
+                "splicewire/laravel-beam": "*"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.0",
+                "orchestra/testbench": "^9.0|^10.0",
+                "pestphp/pest": "^4.0",
+                "spatie/laravel-medialibrary": "^11.0",
+                "wikimedia/composer-merge-plugin": "^2.1"
+            },
+            "suggest": {
+                "splicewire/laravel-beam-accounts": "Registers the to_roles / to_teams recipient kinds into `beam.notifications.recipient-kinds`, and binds the AccountsDirectory port they resolve through. Without it those two keys are simply unregistered, and the address-only `to:` key is the whole selector vocabulary."
+            },
+            "default-branch": true,
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "1.0.x-dev"
+                },
+                "laravel": {
+                    "providers": [
+                        "Splicewire\\Beam\\Notifications\\BeamNotificationsServiceProvider"
+                    ]
+                },
+                "merge-plugin": {
+                    "include": [
+                        "composer.local.json"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Splicewire\\Beam\\Notifications\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Splicewire\\Beam\\Notifications\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php vendor/bin/pest"
+                ],
+                "pint": [
+                    "@php -d memory_limit=512M vendor/bin/pint"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Stephen Rushing",
+                    "email": "stephen@rushing.dev"
+                }
+            ],
+            "description": "The notify capability of the schemastud beam family: a beam can notify. Owns the x-beam-notify keyword and the submission -> notify wiring, synthesizing one generic BeamNotification from the keyword (overridable by a host FQCN) to typed recipients (to / to_roles / to_teams). Consumes rushing/laravel-notification-status for delivery tracking with zero coupling and reuses Laravel's channels + Notifiable; the central relay is a satellite-registered custom channel, not shipped here.",
+            "keywords": [
+                "beam",
+                "laravel",
+                "notifications",
+                "notify",
+                "schemastud",
+                "submissions"
+            ],
+            "time": "2026-11-29T07:30:44+00:00"
+        },
+        {
             "name": "staabm/side-effects-detector",
             "version": "1.0.5",
             "source": {
@@ -15389,5 +15554,5 @@
         "php": "^8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
