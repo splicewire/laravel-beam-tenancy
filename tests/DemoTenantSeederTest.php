@@ -105,7 +105,7 @@ it('creates the dedicated demo tenant and seats the shared demo roster on it', f
 
         expect($user)->not->toBeNull("demo subject [{$key}] was not provisioned")
             ->and($tenant->hasMember($user))->toBeTrue()
-            ->and($tenant->memberRole($user))->toBe($subject['role']);
+            ->and($tenant->memberRole($user))->toEqual(app(RoleDefinitionRegistry::class)->require($subject['role']->value));
     }
 });
 
