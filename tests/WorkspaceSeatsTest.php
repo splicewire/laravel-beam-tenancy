@@ -108,7 +108,7 @@ it('reseats every live seat, lists without writing on --dry-run, and changes not
 it('seats a member provisioned through assignMember, not only the central pivot', function () {
     $user = seatUser('provisioned@example.test');
 
-    $this->tenant->assignMember($user, Splicewire\Beam\Accounts\Enums\Role::Member);
+    $this->tenant->assignMember($user, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
 
     expect($this->tenant->hasMember($user))->toBeTrue()
         ->and(rolesOf($user))->toBe(['User']);
@@ -133,7 +133,7 @@ it('seats nothing in a tenant that holds no users table, and assignMember keeps 
     expect($this->seats->plan($tenant, $user, 'member'))->toBe([])
         ->and($this->seats->seat($tenant, $user, 'member'))->toBeFalse();
 
-    $tenant->assignMember($user, Splicewire\Beam\Accounts\Enums\Role::Member);
+    $tenant->assignMember($user, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
 
     expect($tenant->hasMember($user))->toBeTrue();
 });
@@ -145,7 +145,7 @@ it('seats a member whose tier role does not exist yet without throwing, and rese
     $user = seatUser('early@example.test');
 
     // Seated the provisioning way while the tenant holds no User role (the demo seeder during beam:install): no throw, no role.
-    $this->tenant->assignMember($user, Splicewire\Beam\Accounts\Enums\Role::Member);
+    $this->tenant->assignMember($user, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
     expect(rolesOf($user))->toBe([])
         ->and($this->seats->plan($this->tenant, $user, 'member'))->toBe([]);
 

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Splicewire\Beam\Accounts\Authorization\MembershipPolicy;
 use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamDemo;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Seed\BeamSeedManifest;
 use Splicewire\Beam\Seed\SeedStep;
 use Splicewire\Beam\Tenancy\BeamTenancyServiceProvider;
@@ -247,7 +248,7 @@ it('DELIVERABLE: the seeded dataset discriminates an authorization gate', functi
 
     // Precondition: the member is a GENUINE member of the tenant.
     expect($tenant->hasMember($member))->toBeTrue()
-        ->and($tenant->memberRole($member))->toBe(Role::Member);
+        ->and($tenant->memberRole($member))->toEqual(app(RoleDefinitionRegistry::class)->require(Role::Member->value));
 
     // The discrimination. Same tenant, same gate, three different answers, all from seeded data.
     expect($admin->can('manageInvitations', $tenant))->toBeTrue()

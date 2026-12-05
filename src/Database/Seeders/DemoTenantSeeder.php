@@ -17,6 +17,7 @@ use Splicewire\Beam\Accounts\Database\Seeders\DemoTeamSeeder;
 use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Facades\BeamDemo;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Tenancy\Models\TenantUser;
 use Splicewire\Beam\Tenancy\Tenant;
 use Splicewire\Beam\Tenancy\TenantProvisioningStatus;
@@ -139,7 +140,7 @@ class DemoTenantSeeder extends Seeder
                 ['name' => BeamDemo::name($key), 'password' => $password, 'email_verified_at' => now()],
             );
 
-            $tenant->assignMember($user, $subject['role']);
+            $tenant->assignMember($user, app(RoleDefinitionRegistry::class)->require($subject['role']->value));
             $this->accept($tenant, $user);
 
             if ($seatsInTenant) {

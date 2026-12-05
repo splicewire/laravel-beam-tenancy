@@ -5,15 +5,14 @@ namespace Splicewire\Beam\Tenancy\Data;
 use Illuminate\Validation\Rule;
 use Schemastud\DataSchemas\Attributes\Description;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
-use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Data\BeamData;
 
 /**
  * The change-a-member's-role body (api-surface-coherence ticket 64).
  *
- * The vocabulary is {@see Role}, the same enum the `roles` read endpoint publishes, so the rule stays a
- * `Rule::in(Role::values())` rather than freezing a copy of the list here — a deployment that adds a role
- * gains it on both surfaces at once.
+ * The vocabulary comes from the same registry the `roles` read endpoint publishes, so a host role
+ * appears in both surfaces together.
  */
 class TenantMemberRoleInputData extends BeamData
 {
@@ -28,7 +27,7 @@ class TenantMemberRoleInputData extends BeamData
     public static function rules(ValidationContext $context): array
     {
         return [
-            'role' => ['required', Rule::in(Role::values())],
+            'role' => ['required', Rule::in(app(RoleDefinitionRegistry::class)->assignableValues())],
         ];
     }
 }

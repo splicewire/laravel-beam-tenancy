@@ -16,6 +16,7 @@ use Splicewire\Beam\Accounts\Concerns\HasMembers;
 use Splicewire\Beam\Accounts\Contracts\TeamContract;
 use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Models\Invitation;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
 use Splicewire\Beam\Data\MessageReferenceData;
 use Splicewire\Beam\Enums\LlmTask;
 use Splicewire\Beam\Enums\Modality;
@@ -1496,12 +1497,12 @@ class Tenant extends BaseTenant implements TeamContract, TenantWithDatabase
      * role ({@see Seats\WorkspaceSeats}, launch row qitem-20261021011058-9fa6ba0e). Provisioning paths (the demo seeder,
      * a host's own) used to write only the pivot, which left the member with no tenant role.
      */
-    public function assignMember(Authenticatable $user, Role $role): void
+    public function assignMember(Authenticatable $user, RoleDefinition $role): void
     {
         $this->assignMemberPivot($user, $role);
 
         if ($user instanceof Model) {
-            app(Seats\WorkspaceSeats::class)->seat($this, $user, $role->value);
+            app(Seats\WorkspaceSeats::class)->seat($this, $user, $role->key);
         }
     }
 

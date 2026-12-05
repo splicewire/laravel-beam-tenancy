@@ -8,12 +8,11 @@ use Rushing\LaravelDataSchemasScribe\Attributes\RequestFromData;
 use Rushing\PermissionCascade\Authorization\CredentialScopeGate;
 use Splicewire\Beam\Accounts\Data\MembershipData;
 use Splicewire\Beam\Accounts\Data\RoleOptionsData;
-use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Http\Controller;
 use Splicewire\Beam\Tenancy\Data\TenantMemberRoleInputData;
 use Splicewire\Beam\Tenancy\Localization\TenancyError;
 use Splicewire\Beam\Tenancy\Localization\TenancyHttpException;
-use Splicewire\Beam\Tenancy\Seats\WorkspaceSeats;
 
 class TenantMemberController extends Controller
 {
@@ -110,21 +109,20 @@ class TenantMemberController extends Controller
         $input = TenantMemberRoleInputData::validateAndCreate($request);
 
         // Can't change your own role if you're the last owner
-        if ($id === $currentUser->id && $input->role !== Role::Owner->value) {
-            $ownerCount = $tenant->users()->wherePivot('role', Role::Owner->value)->count();
+        if ($id === $currentUser->id && $input->role !== 'owner') {
+            $ownerCount = $tenant->users()->wherePivot('role', 'owner')->count();
             if ($ownerCount <= 1) {
                 throw TenancyHttpException::for(422, TenancyError::LastOwnerTransferRequired);
             }
         }
 
-        $tenant->users()->updateExistingPivot($id, ['role' => $input->role]);
+        $role = app(RoleDefinitionRegistry::class)->require($input->role);
+        $member = $tenant->users()->wherePivotNull('removed_at')->findOrFail($id);
+        $tenant->assignMember($member, $role);
 
         // Re-read so the data slot carries the member's post-update state.
         $member = $tenant->users()->wherePivotNull('removed_at')->find($id);
         abort_unless($member !== null, 404);
-
-        // The tier change also moves the member's tenant role (WorkspaceSeats); the pivot alone left it behind.
-        app(WorkspaceSeats::class)->seat($tenant, $member, $input->role);
 
         return response()->json([
             'message' => __('beam-tenancy::messages.role_updated'),
@@ -142,7 +140,7 @@ class TenantMemberController extends Controller
 
         // Can't remove yourself if last owner
         if ($id === $currentUser->id) {
-            $ownerCount = $tenant->users()->wherePivot('role', Role::Owner->value)->count();
+            $ownerCount = $tenant->users()->wherePivot('role', 'owner')->count();
             if ($ownerCount <= 1) {
                 throw TenancyHttpException::for(422, TenancyError::LastOwner);
             }

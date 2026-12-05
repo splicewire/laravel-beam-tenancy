@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Rushing\Doctor\DoctorAudit;
 use Rushing\Doctor\Finding;
-use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Tenancy\Support\TenancyConnections;
 use Throwable;
 
 /**
  * Reports `tenant_users` rows that are machine-shaped — either the user holds a machine identity in
- * that tenant, or the seat's `role` is outside {@see Role}.
+ * that tenant, or the seat's `role` is outside the registered human role vocabulary.
  *
  * ## ⚠️ ADVISORY. This audit must never throw, and must never Fail.
  *
@@ -112,13 +112,14 @@ class MachineIdentityOnMembershipPivotAudit implements DoctorAudit
         }
 
         $machineSeats = $this->machineIdentitySeats();
-        $foreignRoles = $this->rolesOutsideTheHumanVocabulary();
+        $humanRoles = app(RoleDefinitionRegistry::class)->values();
+        $foreignRoles = $this->rolesOutsideTheHumanVocabulary($humanRoles);
 
         if ($machineSeats === 0 && $foreignRoles === []) {
             return Finding::pass(
                 self::CHECK,
                 'Every `tenant_users` seat carries a role inside the human vocabulary ('
-                    .implode('|', Role::values()).'), and no seat belongs to a user holding a machine '
+                    .implode('|', $humanRoles).'), and no seat belongs to a user holding a machine '
                     .'identity in that same tenant.',
             );
         }
@@ -137,13 +138,12 @@ class MachineIdentityOnMembershipPivotAudit implements DoctorAudit
 
         foreach ($foreignRoles as $role => $count) {
             $parts[] = sprintf(
-                '%d seat(s) carry role `%s`, which is outside %s (%s). `Tenant::memberRole()` raises '
-                    .'a ValueError on these. `service` in particular is a MACHINE axis wearing the '
+                '%d seat(s) carry role `%s`, which is outside the registered human vocabulary (%s). '
+                    .'`Tenant::memberRole()` leaves these unresolved. `service` in particular is a MACHINE axis wearing the '
                     .'membership role column — it belongs in `tenant_machine_identities`.',
                 $count,
                 $role,
-                Role::class,
-                implode('|', Role::values()),
+                implode('|', $humanRoles),
             );
         }
 
@@ -173,13 +173,13 @@ class MachineIdentityOnMembershipPivotAudit implements DoctorAudit
     }
 
     /**
-     * `role` values outside {@see Role}, counted per distinct value so the finding can name them —
+     * `role` values outside the registered human vocabulary, counted per distinct value so the finding can name them —
      * `service` being the one this change is about, but the audit deliberately does not special-case
      * it. Any foreign value is the same defect.
      *
      * @return array<string, int>
      */
-    private function rolesOutsideTheHumanVocabulary(): array
+    private function rolesOutsideTheHumanVocabulary(array $humanRoles): array
     {
         if (! $this->schema()->hasColumn('tenant_users', 'role')) {
             return [];
@@ -187,7 +187,7 @@ class MachineIdentityOnMembershipPivotAudit implements DoctorAudit
 
         $rows = $this->table('tenant_users')
             ->select('role', DB::raw('count(*) as seats'))
-            ->whereNotIn('role', Role::values())
+            ->whereNotIn('role', $humanRoles)
             ->groupBy('role')
             ->get();
 
