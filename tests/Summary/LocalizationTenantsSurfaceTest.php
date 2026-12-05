@@ -51,7 +51,7 @@ it('proves generic Particle input aggregation preserves translated grammar and e
     // This generic fixture and the owning REST DTO are distinct from production read-only tenants.
     app(ParticleResourceRegistry::class)->register(new ParticleResource(
         key: 'localization-tenant-mechanism', backing: Tenant::class, data: TenantData::class,
-        input: CreateTenantData::class, frame: true, label: 'Tenant input mechanism',
+        input: CreateTenantData::class, label: 'Tenant input mechanism',
     ));
     Gate::before(fn () => true);
     $payload = ['slug' => 'bad.slug', 'storage' => 'isolated'];
