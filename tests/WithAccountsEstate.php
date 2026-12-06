@@ -2,7 +2,6 @@
 
 namespace Splicewire\Beam\Tenancy\Tests;
 
-use LogicException;
 use Splicewire\Beam\Accounts\BeamAccountsServiceProvider;
 use Splicewire\Beam\Tenancy\BeamTenancyServiceProvider;
 
@@ -21,16 +20,5 @@ trait WithAccountsEstate
         array_splice($providers, $tenancyIndex, 0, [BeamAccountsServiceProvider::class]);
 
         return $providers;
-    }
-
-    protected function defineEnvironment($app): void
-    {
-        parent::defineEnvironment($app);
-
-        $app['config']->set('beam.accounts.roles.definitions', [
-            'owner' => ['label' => 'Owner', 'invitable' => false, 'assignable' => true, 'grantEligible' => true],
-            'admin' => ['label' => 'Admin', 'invitable' => true, 'assignable' => true, 'grantEligible' => true],
-            'member' => ['label' => 'Member', 'invitable' => true, 'assignable' => true, 'grantEligible' => false],
-        ]);
     }
 }
