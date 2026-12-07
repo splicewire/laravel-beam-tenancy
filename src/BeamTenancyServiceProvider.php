@@ -42,6 +42,7 @@ use Splicewire\Beam\Surgeon\AuditScanPaths;
 use Splicewire\Beam\Tenancy\Analytics\TenantAnalyticsIdResolver;
 use Splicewire\Beam\Tenancy\Analytics\TenantMeasurementSettings;
 use Splicewire\Beam\Tenancy\Brand\TenantBrandResolver;
+use Splicewire\Beam\Tenancy\Commands\ImportTenantConfigOverridesCommand;
 use Splicewire\Beam\Tenancy\Commands\PooledAwareTenantsMigrate;
 use Splicewire\Beam\Tenancy\Commands\PooledAwareTenantsMigrateFresh;
 use Splicewire\Beam\Tenancy\Commands\PooledAwareTenantsRollback;
@@ -49,8 +50,8 @@ use Splicewire\Beam\Tenancy\Commands\PoolsDirectAccess;
 use Splicewire\Beam\Tenancy\Commands\PoolsMigrate;
 use Splicewire\Beam\Tenancy\Commands\PoolsMove;
 use Splicewire\Beam\Tenancy\Commands\PoolsRole;
+use Splicewire\Beam\Tenancy\Commands\ProvisionSpaceTenant;
 use Splicewire\Beam\Tenancy\Commands\ReseatWorkspaceMembers;
-use Splicewire\Beam\Tenancy\Commands\ImportTenantConfigOverridesCommand;
 use Splicewire\Beam\Tenancy\Commands\SyntheticReportingCommand;
 use Splicewire\Beam\Tenancy\Contracts\TenantDnsProvider;
 use Splicewire\Beam\Tenancy\Contracts\TenantEdgeProvider;
@@ -109,8 +110,8 @@ use Stancl\Tenancy\Middleware;
  */
 class BeamTenancyServiceProvider extends PackageServiceProvider
 {
-    use ScopesRegistrant;
     use Concerns\WiresTenantSeatRecipients;
+    use ScopesRegistrant;
 
     /** Every registry write in register()/boot() that names no `$by` records this package. */
     protected function registrant(): string
@@ -655,6 +656,7 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
             ->hasCommand(PoolsMove::class)
             // Workspace seats (launch row qitem-20261021011058-9fa6ba0e): the one-off backfill for existing seats.
             ->hasCommand(ReseatWorkspaceMembers::class)
+            ->hasCommand(ProvisionSpaceTenant::class)
             // The reporting toggle's command-line twin of the `tenants/synthetic-reporting` operation.
             ->hasCommand(SyntheticReportingCommand::class)
             ->hasCommand(ImportTenantConfigOverridesCommand::class)
@@ -826,7 +828,7 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
         // publish of it (Config area, op, command) is audited by the scope observer.
         $this->app->make(\Splicewire\Beam\Config\ConfigSectionRegistry::class)
             ->section(Synthetic\SyntheticReportingSection::class, owner: 'splicewire/laravel-beam-tenancy', by: self::class);
-        Synthetic\SyntheticReporting::observePublishes();
+        SyntheticReporting::observePublishes();
 
         // config-sections 09 (review S1, B1): the cutover source is a CONTRIBUTOR to laravel-beam's tenant tier, so it runs
         // in every apply() (the hop, and the refresh after a tenant publish mid-request) and never on an unreadable tenant

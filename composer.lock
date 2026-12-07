@@ -6877,7 +6877,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/splicewire/laravel-beam-accounts.git",
-                "reference": "2cace45b8cad0a20e815b5cfc59092a8cc310a25"
+                "reference": "01afc57a456a91d196fa93c093e4cb60e6b4ac4a"
             },
             "require": {
                 "firebase/php-jwt": "^6.0|^7.0",
@@ -6903,6 +6903,8 @@
                 "laravel/pint": "^1.0",
                 "orchestra/testbench": "^9.0|^10.0|^11.0",
                 "pestphp/pest": "^4.0",
+                "rushing/laravel-agreements": "*",
+                "splicewire/laravel-beam-agreements": "*",
                 "splicewire/laravel-beam-analytics": "*",
                 "splicewire/laravel-beam-notifications": "*",
                 "wikimedia/composer-merge-plugin": "^2.1"
@@ -6910,8 +6912,9 @@
             "suggest": {
                 "laravel/sanctum": "Install in a satellite to activate its own opt-in token 'api' guard seam alongside the engine's session/Fortify web guard.",
                 "laravel/socialite": "Install where Route::splicewireAccountsOAuth() mounts OAuth sign-in (purchase-walkthrough M10).",
+                "splicewire/laravel-beam-agreements": "Activates guest forms that embed the exact frozen agreement terms.",
                 "splicewire/laravel-beam-analytics": "Activates this package's Audience area (`analytics-audience`), which it contributes to `beam.analytics.areas` through an `afterResolving` on the registry's name with the area class named as a string — the contribution is inert without the analytics package, so nothing here requires it at runtime.",
-                "splicewire/laravel-beam-notifications": "Activates this package's `to_roles:` / `to_teams:` recipient kinds, which it registers into `beam.notifications.recipient-kinds` unconditionally — the entries are inert strings without the notify package and live with it, so nothing here probes whether it is installed."
+                "splicewire/laravel-beam-notifications": "Activates this package's `to_roles:` / `to_teams:` recipient kinds, which it registers into `beam.notifications.recipient-kinds` unless the host declared the teams estate absent (laravel-beam-tenancy wires them there, beam-facade 160) — the entries are inert strings without the notify package and live with it, so nothing here probes whether it is installed."
             },
             "default-branch": true,
             "type": "library",
@@ -6949,6 +6952,17 @@
                 "typescript-transformer": {
                     "directories": {
                         "src/Data/Pages": "Inertia page props that host controllers render (ProfilePageData, SecurityPageData, …); no particle declaration names them"
+                    }
+                },
+                "splicewire": {
+                    "test-full": {
+                        "db-env": {
+                            "BEAM_ACCOUNTS_TEST_DATABASE": "database",
+                            "BEAM_ACCOUNTS_TEST_HOST": "host",
+                            "BEAM_ACCOUNTS_TEST_PORT": "port",
+                            "BEAM_ACCOUNTS_TEST_USERNAME": "username",
+                            "BEAM_ACCOUNTS_TEST_PASSWORD": "password"
+                        }
                     }
                 }
             },
@@ -6988,7 +7002,7 @@
                 "schemastud",
                 "teams"
             ],
-            "time": "2026-11-16T04:04:37+00:00"
+            "time": "2026-12-05T12:18:06+00:00"
         },
         {
             "name": "splicewire/laravel-beam-analytics",
