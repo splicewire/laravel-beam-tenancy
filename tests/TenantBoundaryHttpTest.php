@@ -44,7 +44,7 @@ class TenantBoundaryHttpTest extends TestCase
     {
         $cases = [];
         foreach (['host', 'path', 'sole'] as $mode) {
-            foreach (['member' => 200, 'non-member' => 403, 'suspended' => 403] as $case => $status) {
+            foreach (['member' => 200, 'non-member' => 403, 'suspended' => 403, 'mirror-member' => 200, 'legacy-member' => 200] as $case => $status) {
                 $cases["{$mode}:{$case}"] = [$mode, $case, $status];
             }
         }
@@ -62,7 +62,13 @@ class TenantBoundaryHttpTest extends TestCase
             $tenant->suspended_at = now();
             $tenant->save();
         }
-        $user = User::create(['name' => 'Member', 'email' => 'boundary@example.invalid']);
+        $model = match ($case) {
+            'mirror-member' => BoundaryPureMember::class,
+            'legacy-member' => BoundaryLegacyMember::class,
+            default => User::class,
+        };
+        config(['auth.providers.users.model' => $model]);
+        $user = $model::create(['name' => 'Member', 'email' => 'boundary@example.invalid']);
         if ($case !== 'non-member') {
             $tenant->users()->attach($user->getKey(), ['role' => 'member', 'accepted_at' => now()]);
         }
@@ -81,6 +87,9 @@ class TenantBoundaryHttpTest extends TestCase
         $response = $this->getJson($url)->assertStatus($status);
         if ($status === 200) {
             $response->assertJsonPath('tenant', 'acme');
+            if ($case === 'legacy-member') {
+                $this->assertInstanceOf(\Splicewire\Beam\Tenancy\Models\TenantUser::class, auth()->user());
+            }
         }
     }
 
@@ -111,4 +120,32 @@ class TenantBoundaryHttpTest extends TestCase
         $this->assertSame(\Splicewire\Beam\Tenancy\TenantTopology::Host, \Splicewire\Beam\Tenancy\TenantTopology::configured());
     }
 
+}
+
+
+/** Host-declared pure membership branch; the database seat is the authority. */
+class BoundaryPureMember extends User
+{
+    public function tenantAdmission(): ?\Illuminate\Contracts\Auth\Authenticatable
+    {
+        return tenant()->hasMember($this) ? $this : null;
+    }
+}
+
+/** Legacy host branch installs the admitted tenant mirror on the real guard. */
+class BoundaryLegacyMember extends User
+{
+    public function authTenantUser(): bool
+    {
+        if (! tenant()->hasMember($this)) {
+            return false;
+        }
+        $mirror = \Splicewire\Beam\Tenancy\Models\TenantUser::query()->find($this->getKey());
+        if ($mirror === null) {
+            return false;
+        }
+        \Illuminate\Support\Facades\Auth::setUser($mirror);
+
+        return true;
+    }
 }
