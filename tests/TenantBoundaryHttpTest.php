@@ -83,4 +83,32 @@ class TenantBoundaryHttpTest extends TestCase
             $response->assertJsonPath('tenant', 'acme');
         }
     }
+
+    public function test_host_boundary_refuses_the_central_host_before_identification(): void
+    {
+        Route::beamTenantBoundary(fn () => Route::get('boundary-central-proof', fn () => 'not central'), authenticate: [], base: '', group: 'api', authorize: false);
+        $this->getJson('http://localhost/boundary-central-proof')->assertNotFound();
+    }
+
+    public function test_path_boundary_refuses_an_unknown_named_tenant_with_the_existing_code(): void
+    {
+        config(['beam.tenancy.topology' => 'path']);
+        Route::beamTenantBoundary(fn () => Route::get('boundary-missing-proof', fn () => 'not missing'), authenticate: [], base: '', group: 'api', authorize: false);
+        $this->getJson('http://localhost/w/missing/boundary-missing-proof')->assertNotFound();
+    }
+
+    public function test_unknown_topology_refuses_when_the_boundary_provider_boots(): void
+    {
+        config(['beam.tenancy.topology' => 'host,path']);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('beam.tenancy.topology must be exactly one');
+        (new \Splicewire\Beam\Tenancy\TenantBoundaryServiceProvider($this->app))->boot();
+    }
+
+    public function test_the_retired_tower_key_is_not_a_fallback(): void
+    {
+        config(['beam.tenancy.topology' => 'host', 'tower.tenancy.topology' => 'sole']);
+        $this->assertSame(\Splicewire\Beam\Tenancy\TenantTopology::Host, \Splicewire\Beam\Tenancy\TenantTopology::configured());
+    }
+
 }
