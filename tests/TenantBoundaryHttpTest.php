@@ -126,6 +126,11 @@ class TenantBoundaryHttpTest extends TestCase
 /** Host-declared pure membership branch; the database seat is the authority. */
 class BoundaryPureMember extends User
 {
+    public function getForeignKey(): string
+    {
+        return 'user_id';
+    }
+
     public function tenantAdmission(): ?\Illuminate\Contracts\Auth\Authenticatable
     {
         return tenant()->hasMember($this) ? $this : null;
@@ -135,6 +140,11 @@ class BoundaryPureMember extends User
 /** Legacy host branch installs the admitted tenant mirror on the real guard. */
 class BoundaryLegacyMember extends User
 {
+    public function getForeignKey(): string
+    {
+        return 'user_id';
+    }
+
     public function authTenantUser(): bool
     {
         if (! tenant()->hasMember($this)) {
