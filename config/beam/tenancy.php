@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // One install names its tenant one way; validated at boot by TenantTopology.
+    'topology' => env('BEAM_TENANCY_TOPOLOGY', 'host'),
+
     /*
      * Bind `tenancy.tenant_model` to beam-tenancy's own Tenant when the host has not chosen one.
      *
