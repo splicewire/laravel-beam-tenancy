@@ -1,0 +1,86 @@
+<?php
+
+namespace Splicewire\Beam\Tenancy\Tests;
+
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Splicewire\Beam\Tenancy\Tenant;
+use Splicewire\Beam\Tenancy\Tests\Fixtures\User;
+use Stancl\Tenancy\TenancyServiceProvider;
+
+/** A real router/stancl/member boundary on a host with no Tower provider or authorizer fake. */
+class TenantBoundaryHttpTest extends TestCase
+{
+    protected function getPackageProviders($app): array
+    {
+        return [TenancyServiceProvider::class, ...parent::getPackageProviders($app)];
+    }
+
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        $app['config']->set('auth.providers.users.model', User::class);
+        $app['config']->set('tenancy.central_domains', ['localhost']);
+        $app['config']->set('tenancy.bootstrappers', []);
+        $app['config']->set('tenancy.identification.middleware', []);
+        $app['config']->set('tenancy.resolver_cache', false);
+        $app['config']->set('beam.tenancy.topology', 'host');
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        parent::defineDatabaseMigrations();
+        Schema::create('domains', function (Blueprint $table): void {
+            $table->increments('id');
+            $table->string('domain')->unique();
+            $table->string('tenant_id');
+            $table->timestamps();
+        });
+    }
+
+    public static function boundaryCases(): array
+    {
+        $cases = [];
+        foreach (['host', 'path', 'sole'] as $mode) {
+            foreach (['member' => 200, 'non-member' => 403, 'suspended' => 403] as $case => $status) {
+                $cases["{$mode}:{$case}"] = [$mode, $case, $status];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('boundaryCases')]
+    public function test_the_request_names_the_tenant_and_membership_gates_the_route(string $mode, string $case, int $status): void
+    {
+        config(['beam.tenancy.topology' => $mode]);
+        $tenant = Tenant::create(['id' => 'acme', 'name' => 'Acme', 'slug' => 'acme']);
+        $tenant->domains()->create(['domain' => 'acme.localhost']);
+        if ($case === 'suspended') {
+            $tenant->suspended_at = now();
+            $tenant->save();
+        }
+        $user = User::create(['name' => 'Member', 'email' => 'boundary@example.invalid']);
+        if ($case !== 'non-member') {
+            $tenant->users()->attach($user->getKey(), ['role' => 'member', 'accepted_at' => now()]);
+        }
+        $this->actingAs($user, 'web');
+
+        // Missing boundary capability leaves the requested surface unmounted: the baseline
+        // answers 404 instead of the expected domain response, rather than an import/setup error.
+        if (Route::hasMacro('beamTenantBoundary')) {
+            Route::beamTenantBoundary(function (): void {
+                Route::get('boundary-proof', fn () => response()->json(['tenant' => tenant()->getTenantKey()]));
+            }, authenticate: ['auth:web'], base: '', group: 'api');
+        }
+
+        $url = $mode === 'host' ? 'http://acme.localhost/boundary-proof'
+            : 'http://localhost/'.($mode === 'path' ? 'w/acme/' : '').'boundary-proof';
+        $response = $this->getJson($url)->assertStatus($status);
+        if ($status === 200) {
+            $response->assertJsonPath('tenant', 'acme');
+        }
+    }
+}
