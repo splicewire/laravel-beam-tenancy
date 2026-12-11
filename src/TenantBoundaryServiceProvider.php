@@ -49,6 +49,19 @@ class TenantBoundaryServiceProvider extends ServiceProvider
 
         $kernel = $this->app->make(Kernel::class);
         if (method_exists($kernel, 'prependToMiddlewarePriority')) {
+            // A host may use the enclosure while disabling automatic routes/tenant.php mounting.
+            // Its guard must still sort before identification, authentication and tenant policy.
+            foreach (array_reverse([
+                \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyByPath::class,
+                \Stancl\Tenancy\Middleware\InitializeTenancyByRequestData::class,
+                \Splicewire\Beam\Tenancy\Http\Middleware\InitializeTenancyBySoleTenant::class,
+            ]) as $middleware) {
+                $kernel->prependToMiddlewarePriority($middleware);
+            }
             foreach ([IdentifyTenant::class, GuardCentralDomains::class] as $middleware) {
                 $kernel->prependToMiddlewarePriority($middleware);
             }
