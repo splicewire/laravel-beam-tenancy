@@ -114,6 +114,15 @@ class TenantBoundaryHttpTest extends TestCase
         (new \Splicewire\Beam\Tenancy\TenantBoundaryServiceProvider($this->app))->boot();
     }
 
+    public function test_config_delegates_keep_the_existing_priority_ahead_of_stancl_initializers(): void
+    {
+        $identify = \Splicewire\Beam\Tenancy\Http\Middleware\IdentifyTenant::class;
+        $guard = \Splicewire\Beam\Tenancy\Http\Middleware\GuardCentralDomains::class;
+        $initialize = \Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain::class;
+        $route = Route::get('boundary-priority-proof', fn () => 'ordered')->middleware([$identify, $initialize, $guard]);
+        $this->assertSame([$guard, $identify, $initialize], app('router')->gatherRouteMiddleware($route));
+    }
+
     public function test_the_config_registry_names_the_new_owner_and_key(): void
     {
         $sections = app(\Splicewire\Beam\Config\ConfigSectionRegistry::class);
