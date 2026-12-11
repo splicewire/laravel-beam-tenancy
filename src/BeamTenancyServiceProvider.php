@@ -180,6 +180,7 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
         $this->app->extend(\Stancl\Tenancy\Commands\MigrateFresh::class, fn ($command, $app) => $app->make(PooledAwareTenantsMigrateFresh::class));
 
         parent::register();
+        $this->app->register(TenantBoundaryServiceProvider::class);
 
         $this->registerMachineIdentityKinds();
         $this->registerProvisioningSteps();
