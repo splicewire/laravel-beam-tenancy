@@ -57,7 +57,7 @@ class TenantBoundaryHttpTest extends TestCase
     {
         config(['beam.tenancy.topology' => $mode]);
         $tenant = Tenant::create(['id' => 'acme', 'name' => 'Acme', 'slug' => 'acme']);
-        $tenant->domains()->create(['domain' => 'acme.localhost']);
+        $tenant->domains()->create(['domain' => 'acme']);
         if ($case === 'suspended') {
             $tenant->suspended_at = now();
             $tenant->save();
