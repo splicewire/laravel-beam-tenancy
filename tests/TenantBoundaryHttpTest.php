@@ -117,10 +117,11 @@ class TenantBoundaryHttpTest extends TestCase
     public function test_the_config_registry_names_the_new_owner_and_key(): void
     {
         $sections = app(\Splicewire\Beam\Config\ConfigSectionRegistry::class);
+        $this->assertTrue($sections->has('beam.tenancy'));
         $section = $sections->get('beam.tenancy');
         $this->assertNotNull($section);
         $this->assertSame('splicewire/laravel-beam-tenancy', $section->owner);
-        $this->assertNull($sections->get('tower.tenancy'));
+        $this->assertFalse($sections->has('tower.tenancy'));
     }
 
     public function test_the_retired_tower_key_is_not_a_fallback(): void
