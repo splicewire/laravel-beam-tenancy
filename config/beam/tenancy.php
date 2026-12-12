@@ -1,5 +1,10 @@
 <?php
 
+// Fail loud on the retired name; it is never a fallback for the new topology owner.
+if (Illuminate\Support\Env::getRepository()->has('TOWER_TENANCY_TOPOLOGY')) {
+    throw new InvalidArgumentException('Please rename TOWER_TENANCY_TOPOLOGY to BEAM_TENANCY_TOPOLOGY and rebuild the config cache before booting.');
+}
+
 return [
     // One install names its tenant one way; validated at boot by TenantTopology.
     'topology' => env('BEAM_TENANCY_TOPOLOGY', 'host'),

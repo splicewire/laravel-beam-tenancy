@@ -14,7 +14,7 @@ use Splicewire\Beam\Tenancy\TenantAdmission;
  * Resolve the authenticated principal onto its tenant identity, and deny it if it has none.
  *
  * A Sanctum token in this estate is a CENTRAL credential by construction: `personal_access_tokens` lives only in the
- * `public` schema, and {@see User} pins `$connection = 'central'`. So a token
+ * `public` schema, and the host's central user model pins `$connection = 'central'`. So a token
  * authenticates on every tenant by design. The boundary that has to hold is per-tenant AUTHORIZATION, and this
  * middleware is where it lives (beam-facade 188). It runs AFTER the tenant is identified. It never identifies the
  * tenant itself: the principal is authorized against the tenant the request named, never used to pick one
