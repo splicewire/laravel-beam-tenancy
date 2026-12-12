@@ -8,7 +8,7 @@ use Splicewire\Beam\Tenancy\Tests\WithAccountsEstate;
 
 // The sqlite harness for everything except the Postgres-gated folder, which binds its own case below
 // (Pest refuses two cases on one folder, so the root is enumerated rather than `'.'`).
-uses(TestCase::class, RefreshDatabase::class)->in('*.php', 'Data', 'Destinations', 'Doctor', 'Support');
+uses(TestCase::class, RefreshDatabase::class)->in('*.php', 'Config', 'Data', 'Destinations', 'Doctor', 'Support');
 
 // The role registry belongs only to fixtures that exercise account-backed membership behavior.
 uses(WithAccountsEstate::class)->in(

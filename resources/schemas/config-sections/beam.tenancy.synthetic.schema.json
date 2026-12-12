@@ -1,0 +1,39 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "config-sections/beam.tenancy.synthetic",
+    "title": "Synthetic tenants in reporting",
+    "description": "Whether financial-truth reads leave Synthetic Tenants out.",
+    "type": "object",
+    "properties": {
+        "exclude_from_reporting": {
+            "type": "boolean",
+            "title": "Exclude synthetic tenants from reporting",
+            "description": "While on, Tenant::reportable() leaves Synthetic Tenants out of financial-truth reads. Off, the default, includes them everywhere.",
+            "x-beam-config": {
+                "ceiling": "operator",
+                "effect": "live",
+                "secret": false,
+                "merge": "replace",
+                "env": "SYNTHETIC_EXCLUDE_FROM_REPORTING"
+            }
+        },
+        "cache_store": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "title": "Legacy override cache store",
+            "description": "The cache store the retired synthetic-reporting override was kept in. Unset uses the default store. A value left there is honoured, read-only, while no operator override exists, and the next publish of this section clears it.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        }
+    },
+    "required": [
+        "exclude_from_reporting"
+    ],
+    "x-beam-config-root": "beam.tenancy.synthetic"
+}

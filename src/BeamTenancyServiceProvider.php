@@ -804,6 +804,12 @@ class BeamTenancyServiceProvider extends PackageServiceProvider
         return is_a($class, Tenant::class, true) || (is_string($configured) && $configured !== '' && is_a($class, $configured, true));
     }
 
+    public function packageRegistered(): void
+    {
+        $this->app->make(\Splicewire\Beam\Config\ConfigSectionRegistry::class)
+            ->section(Config\TenancySection::class, owner: 'splicewire/laravel-beam-tenancy', packageFile: __DIR__.'/../config/beam/tenancy.php', by: self::class);
+    }
+
     public function packageBooted(): void
     {
         $this->callAfterResolving(\Illuminate\Contracts\Debug\ExceptionHandler::class, function ($handler): void {

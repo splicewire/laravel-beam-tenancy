@@ -1,0 +1,756 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "config-sections/beam.tenancy",
+    "title": "Tenancy",
+    "description": "Controls tenant identity, seat roles, storage, provisioning, and tenant lifecycle behavior.",
+    "type": "object",
+    "properties": {
+        "bind_tenant_model": {
+            "type": [
+                "string",
+                "boolean"
+            ],
+            "title": "Bind tenant model",
+            "description": "Use the package's own Tenant model for tenancy when the host has not configured one.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_BIND_TENANT_MODEL"
+            }
+        },
+        "seat_roles": {
+            "$ref": "#/$defs/TenancySeatRolesConfig",
+            "title": "Seat roles",
+            "description": "Which tenant role each workspace membership tier receives. Seating a member grants this role and removes the other mapped roles.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "seat_role_permissions": {
+            "$ref": "#/$defs/TenancySeatRolePermissionsConfig",
+            "title": "Seat role permissions",
+            "description": "The permissions each tier role grants by default, such as Admin granting access to the Analytics section.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "end_on_terminate": {
+            "type": [
+                "string",
+                "boolean"
+            ],
+            "title": "End on terminate",
+            "description": "Leave tenant context after each web request finishes, so the next request in the same worker starts in central context.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_END_ON_TERMINATE"
+            }
+        },
+        "config_overrides": {
+            "$ref": "#/$defs/TenancyConfigOverridesConfig",
+            "title": "Config overrides",
+            "description": "Maps legacy tenant data onto config section overrides until each tenant is imported into tenant-tier overrides.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "system_tenant": {
+            "$ref": "#/$defs/TenancySystemTenantConfig",
+            "title": "System tenant",
+            "description": "Identity and role assigned to the package-managed system tenant.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "machine_identity": {
+            "$ref": "#/$defs/TenancyMachineIdentityConfig",
+            "title": "Machine identity",
+            "description": "Programs that act inside a tenant, such as sync daemons. They are kept apart from members, so they hold no seat and are never billed as one.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "demo": {
+            "$ref": "#/$defs/TenancyDemoConfig",
+            "title": "Demo",
+            "description": "The demo tenant that the seeder creates and owns for demonstrations.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "billing_account_model": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "title": "Billing account model",
+            "description": "Optional class implementing the tenant billing-account model seam; null leaves billing account lookup unbound.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "model_provider_contract": {
+            "type": "string",
+            "title": "Model provider contract",
+            "description": "The interface a model catalog entry's provider must implement before tenants can use that model.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "isolated_database": {
+            "$ref": "#/$defs/TenancyIsolatedDatabaseConfig",
+            "title": "Isolated database",
+            "description": "The Laravel Cloud destination that gives a tenant its own managed Postgres database. Kept for existing tenants only.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "gcp_cloud_sql": {
+            "$ref": "#/$defs/TenancyGcpCloudSqlConfig",
+            "title": "GCP Cloud SQL",
+            "description": "The default managed destination for tenants on their own database: a Cloud SQL instance reachable only from allowlisted networks.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "pooled": {
+            "$ref": "#/$defs/TenancyPooledConfig",
+            "title": "Pooled",
+            "description": "Pooled storage, where many tenants share one schema and Postgres row-level security keeps their rows apart.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "wire_stancl_events": {
+            "type": "boolean",
+            "title": "Wire stancl events",
+            "description": "Whether this package wires stancl tenancy lifecycle events; disable when the host provides its own wiring.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_WIRE_STANCL_EVENTS"
+            }
+        },
+        "wire_host_routing": {
+            "type": "boolean",
+            "title": "Wire host routing",
+            "description": "Whether this package mounts its tenant-aware host routes; disable when the host provides its own routing.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_WIRE_HOST_ROUTING"
+            }
+        },
+        "provisioning": {
+            "$ref": "#/$defs/TenancyProvisioningConfig",
+            "title": "Provisioning",
+            "description": "Which provisioning pipeline runs when a tenant is created. The name is resolved when the pipeline runs, so later registrations and overrides apply.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace"
+            }
+        },
+        "bind_kernel_context_bridge": {
+            "type": "boolean",
+            "title": "Bind kernel context bridge",
+            "description": "Whether to bind the tenancy context bridge for nested kernel dispatches; false restores the transport null bridge.",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_BIND_KERNEL_CONTEXT_BRIDGE"
+            }
+        }
+    },
+    "required": [
+        "bind_tenant_model",
+        "seat_roles",
+        "seat_role_permissions",
+        "end_on_terminate",
+        "config_overrides",
+        "system_tenant",
+        "machine_identity",
+        "demo",
+        "model_provider_contract",
+        "isolated_database",
+        "gcp_cloud_sql",
+        "pooled",
+        "wire_stancl_events",
+        "wire_host_routing",
+        "provisioning",
+        "bind_kernel_context_bridge"
+    ],
+    "$defs": {
+        "TenancySeatRolesConfig": {
+            "type": "object",
+            "title": "TenancySeatRolesConfig",
+            "properties": {
+                "owner": {
+                    "type": "string",
+                    "title": "Owner",
+                    "description": "Tenant role assigned to workspace owners."
+                },
+                "admin": {
+                    "type": "string",
+                    "title": "Admin",
+                    "description": "Tenant role assigned to workspace administrators."
+                },
+                "member": {
+                    "type": "string",
+                    "title": "Member",
+                    "description": "Tenant role assigned to workspace members."
+                }
+            },
+            "required": [
+                "owner",
+                "admin",
+                "member"
+            ]
+        },
+        "TenancySeatRolePermissionsConfig": {
+            "type": "object",
+            "title": "TenancySeatRolePermissionsConfig",
+            "properties": {
+                "Admin": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "title": "Admin",
+                    "description": "Permission names granted by default to the tenant Admin role."
+                }
+            },
+            "required": [
+                "Admin"
+            ]
+        },
+        "TenancyLegacyDataEntry": {
+            "type": "object",
+            "title": "TenancyLegacyDataEntry",
+            "properties": {
+                "root": {
+                    "type": "string",
+                    "title": "Section root",
+                    "description": "Registered Config Section root receiving the imported tenant value."
+                },
+                "pointer": {
+                    "type": "string",
+                    "title": "JSON pointer",
+                    "description": "Pointer within the registered section root receiving the imported tenant value."
+                },
+                "entries": {
+                    "type": "boolean",
+                    "title": "Map entries",
+                    "description": "When true, import each map entry as its own override."
+                }
+            },
+            "required": [
+                "root",
+                "pointer"
+            ]
+        },
+        "TenancyConfigOverridesConfig": {
+            "type": "object",
+            "title": "TenancyConfigOverridesConfig",
+            "properties": {
+                "legacy_data": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/TenancyLegacyDataEntry"
+                            },
+                            "title": "Legacy data",
+                            "description": "Maps legacy tenant data paths to the registered section root and JSON pointer used during cutover."
+                        },
+                        {
+                            "type": "array",
+                            "maxItems": 0
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "legacy_data"
+            ]
+        },
+        "TenancySystemTenantConfig": {
+            "type": "object",
+            "title": "TenancySystemTenantConfig",
+            "properties": {
+                "slug": {
+                    "type": "string",
+                    "title": "Slug",
+                    "description": "Stable slug used for the system tenant."
+                },
+                "name": {
+                    "type": "string",
+                    "title": "Name",
+                    "description": "Display name assigned to the system tenant."
+                },
+                "role": {
+                    "type": "string",
+                    "title": "Role",
+                    "description": "Tenant role held by the system tenant."
+                }
+            },
+            "required": [
+                "slug",
+                "name",
+                "role"
+            ]
+        },
+        "MachineIdentityKind": {
+            "type": "object",
+            "title": "MachineIdentityKind",
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                },
+                "abilities": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "description": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "required": [
+                "key",
+                "label",
+                "abilities",
+                "description"
+            ]
+        },
+        "TenancyMachineIdentityConfig": {
+            "type": "object",
+            "title": "TenancyMachineIdentityConfig",
+            "properties": {
+                "kinds": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/MachineIdentityKind"
+                            },
+                            "title": "Kinds",
+                            "description": "Host-provided machine-identity kinds merged into `MachineIdentityKindRegistry` at boot."
+                        },
+                        {
+                            "type": "array",
+                            "maxItems": 0
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "kinds"
+            ]
+        },
+        "TenancyDemoTenantConfig": {
+            "type": "object",
+            "title": "TenancyDemoTenantConfig",
+            "properties": {
+                "slug": {
+                    "type": "string",
+                    "title": "Slug",
+                    "description": "The demo tenant's identifier. Lowercase letters, digits and underscores only, because it becomes part of the database schema name."
+                },
+                "name": {
+                    "type": "string",
+                    "title": "Name",
+                    "description": "Display name assigned to the seeded tenant."
+                },
+                "provision": {
+                    "type": [
+                        "string",
+                        "boolean"
+                    ],
+                    "title": "Provision",
+                    "description": "Create and migrate the demo tenant's storage when seeding. Turn off only if something else provisions demo tenants."
+                }
+            },
+            "required": [
+                "slug",
+                "name",
+                "provision"
+            ]
+        },
+        "TenancyDemoConfig": {
+            "type": "object",
+            "title": "TenancyDemoConfig",
+            "properties": {
+                "seed_tenant": {
+                    "type": [
+                        "string",
+                        "boolean",
+                        "null"
+                    ],
+                    "title": "Seed tenant",
+                    "description": "When false, disables demo-tenant seeding; true and null leave the decision to the active seeding scenario."
+                },
+                "tenant": {
+                    "$ref": "#/$defs/TenancyDemoTenantConfig",
+                    "title": "Tenant",
+                    "description": "Identity and provisioning settings for the dedicated demo tenant."
+                }
+            },
+            "required": [
+                "seed_tenant",
+                "tenant"
+            ]
+        },
+        "TenancyIsolatedDatabaseConfig": {
+            "type": "object",
+            "title": "TenancyIsolatedDatabaseConfig",
+            "properties": {
+                "cloud_binary": {
+                    "type": "string",
+                    "title": "Cloud binary",
+                    "description": "Executable name or absolute path of the Laravel Cloud CLI used to provision a managed database cluster."
+                },
+                "pg_dump_bin": {
+                    "type": "string",
+                    "title": "pg_dump binary",
+                    "description": "Path to pg_dump, used to copy data when a tenant is migrated to its own database."
+                },
+                "psql_bin": {
+                    "type": "string",
+                    "title": "psql binary",
+                    "description": "Executable name or absolute path of `psql`, used by live migration’s data-copy step."
+                },
+                "api_token": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "API token",
+                    "description": "Credential used to authenticate the Laravel Cloud CLI; secret and redacted from read surfaces."
+                },
+                "region": {
+                    "type": "string",
+                    "title": "Region",
+                    "description": "Laravel Cloud region where the managed database cluster is created."
+                },
+                "cluster_type": {
+                    "type": "string",
+                    "title": "Cluster type",
+                    "description": "Laravel Cloud managed database cluster type."
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "title": "Extensions",
+                    "description": "Postgres extensions installed in each new isolated database."
+                },
+                "cli_home": {
+                    "type": "string",
+                    "title": "CLI home",
+                    "description": "A home directory reserved for the Laravel Cloud command-line tool, so it never reads or changes a real user's credentials."
+                }
+            },
+            "required": [
+                "cloud_binary",
+                "pg_dump_bin",
+                "psql_bin",
+                "api_token",
+                "region",
+                "cluster_type",
+                "extensions",
+                "cli_home"
+            ]
+        },
+        "TenancyAuthorizedNetworkConfig": {
+            "type": "object",
+            "title": "TenancyAuthorizedNetworkConfig",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "title": "Name",
+                    "description": "Operator-facing name for this authorized network."
+                },
+                "cidr": {
+                    "type": "string",
+                    "title": "CIDR",
+                    "description": "IPv4 or IPv6 address range in CIDR notation."
+                }
+            },
+            "required": [
+                "name",
+                "cidr"
+            ]
+        },
+        "TenancyGcpCloudSqlConfig": {
+            "type": "object",
+            "title": "TenancyGcpCloudSqlConfig",
+            "properties": {
+                "project": {
+                    "type": "string",
+                    "title": "Project",
+                    "description": "Google Cloud project ID where the Cloud SQL instance is created."
+                },
+                "region": {
+                    "type": "string",
+                    "title": "Region",
+                    "description": "Google Cloud region where the Cloud SQL instance is created."
+                },
+                "service_account_email": {
+                    "type": "string",
+                    "title": "Service account email",
+                    "description": "The Google service account that provisioning impersonates. The workload identity principal must be allowed to create tokens for it."
+                },
+                "workload_identity_provider": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Workload identity provider",
+                    "description": "Full Workload Identity Federation provider resource name; null until the host provisions the identity pool."
+                },
+                "authorized_networks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/TenancyAuthorizedNetworkConfig"
+                    },
+                    "title": "Authorized networks",
+                    "description": "The IP ranges allowed to connect to each Cloud SQL instance. Connections from anywhere else are refused."
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "title": "Extensions",
+                    "description": "Postgres extensions installed in each new Cloud SQL database."
+                }
+            },
+            "required": [
+                "project",
+                "region",
+                "service_account_email",
+                "workload_identity_provider",
+                "authorized_networks",
+                "extensions"
+            ]
+        },
+        "TenancyPooledRlsUserConfig": {
+            "type": "object",
+            "title": "TenancyPooledRlsUserConfig",
+            "properties": {
+                "username": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Username",
+                    "description": "Name of the non-owner PostgreSQL role pooled tenant connections authenticate as."
+                },
+                "password": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Password",
+                    "description": "Password for the non-owner PostgreSQL role."
+                }
+            },
+            "required": [
+                "username",
+                "password"
+            ]
+        },
+        "TenancyPoolRlsUserConfig": {
+            "type": "object",
+            "title": "TenancyPoolRlsUserConfig",
+            "properties": {
+                "username": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Username",
+                    "description": "Pool-specific role name; absent or empty uses the global pooled role."
+                },
+                "password": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Password",
+                    "description": "Password for the pool-specific role."
+                }
+            }
+        },
+        "TenancyPoolConfig": {
+            "type": "object",
+            "title": "TenancyPoolConfig",
+            "properties": {
+                "connection": {
+                    "type": "string",
+                    "title": "Connection",
+                    "description": "Laravel database connection name for this pool."
+                },
+                "rls_user": {
+                    "$ref": "#/$defs/TenancyPoolRlsUserConfig",
+                    "title": "RLS user",
+                    "description": "Optional credentials for this pool; when omitted the global pooled RLS user is used."
+                }
+            },
+            "required": [
+                "connection"
+            ]
+        },
+        "TenancyPooledConfig": {
+            "type": "object",
+            "title": "TenancyPooledConfig",
+            "properties": {
+                "schema_prefix": {
+                    "type": "string",
+                    "title": "Schema prefix",
+                    "description": "Prefix for pool schema names. The pool name is appended, so the default pool uses the schema pool_default."
+                },
+                "default_pool": {
+                    "type": "string",
+                    "title": "Default pool",
+                    "description": "Pool selected for a new tenant when no other pool is requested."
+                },
+                "default_for_new_tenants": {
+                    "type": "boolean",
+                    "title": "Default for new tenants",
+                    "description": "Place new tenants in a pool when neither the tenant nor the storage resolver chooses. Off places them in their own schema."
+                },
+                "storage_resolver": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "title": "Storage resolver",
+                    "description": "Optional class that chooses storage for each new tenant, for example by plan. Leave empty to use the default for new tenants."
+                },
+                "rls_user": {
+                    "$ref": "#/$defs/TenancyPooledRlsUserConfig",
+                    "title": "RLS user",
+                    "description": "The Postgres login that pooled tenant connections use. It must not own the pool tables, so row-level security applies to it. Pooled tenants refuse to connect until it is set."
+                },
+                "force_rls": {
+                    "type": "boolean",
+                    "title": "Force RLS",
+                    "description": "Apply row-level security to the table owner as well. The owner then needs permission to bypass it to run migrations, which managed Postgres such as Cloud SQL cannot grant."
+                },
+                "central_access": {
+                    "type": "boolean",
+                    "title": "Central access",
+                    "description": "Let the pooled login read and write the central schema, as schema tenants can."
+                },
+                "session_setting": {
+                    "type": "string",
+                    "title": "Session setting",
+                    "description": "The Postgres setting that holds the current tenant for row-level security. The name must contain a dot."
+                },
+                "pools": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/TenancyPoolConfig"
+                            },
+                            "title": "Pools",
+                            "description": "Maps pool names to their database connection and optional pool-specific row-level security credentials."
+                        },
+                        {
+                            "type": "array",
+                            "maxItems": 0
+                        }
+                    ]
+                },
+                "direct_access_roles": {
+                    "type": "boolean",
+                    "title": "Direct access roles",
+                    "description": "Whether `pools:direct-access` may issue or revoke one login role per pooled tenant. The role uses `ALTER ROLE ... SET` to bind the session setting, so direct Postgres clients see only that tenant’s rows. Off by default because this creates a credential surface."
+                }
+            },
+            "required": [
+                "schema_prefix",
+                "default_pool",
+                "default_for_new_tenants",
+                "storage_resolver",
+                "rls_user",
+                "force_rls",
+                "central_access",
+                "session_setting",
+                "pools",
+                "direct_access_roles"
+            ]
+        },
+        "TenancyProvisioningConfig": {
+            "type": "object",
+            "title": "TenancyProvisioningConfig",
+            "properties": {
+                "pipeline": {
+                    "type": "string",
+                    "title": "Pipeline",
+                    "description": "Registered tenant-provisioning pipeline resolved when the tenant is created."
+                }
+            },
+            "required": [
+                "pipeline"
+            ]
+        }
+    },
+    "x-beam-config-root": "beam.tenancy"
+}
