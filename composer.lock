@@ -7028,7 +7028,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/splicewire/laravel-beam-analytics.git",
-                "reference": "ecc42fcb667701c0b897e4aa29d29ca6d98a7382"
+                "reference": "845a040287c5c359e9861012f08aac0b0f27120f"
             },
             "require": {
                 "illuminate/console": "^11.0|^12.0|^13.0",
@@ -7098,7 +7098,7 @@
                 "MIT"
             ],
             "description": "Analytics for beam hosts: the frontend tag, a declared Event Vocabulary, and the registries an Analytics section is filled from. Two Blade directives (@beamAnalyticsHead / @beamAnalyticsBody) render the markup for every configured-and-keyed provider at once and nothing when a provider is keyless, the env is disallowed, or a provider name is unknown. GTM and GA4 ship as adapters; a `splicewire:beam:analytics:doctor` command verifies directive placement and env/config coherence. A beam-tier package: it requires beam, frame and popcorn, and never beam-ux. Never reads a service-account key.",
-            "time": "2026-11-14T12:41:30+00:00"
+            "time": "2026-12-05T17:52:39+00:00"
         },
         {
             "name": "splicewire/laravel-beam-provision",
