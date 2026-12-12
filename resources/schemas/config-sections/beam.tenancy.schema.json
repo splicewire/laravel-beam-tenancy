@@ -5,6 +5,18 @@
     "description": "Controls tenant identity, seat roles, storage, provisioning, and tenant lifecycle behavior.",
     "type": "object",
     "properties": {
+        "topology": {
+            "type": "string",
+            "title": "Workspace addressing",
+            "description": "How a request names its workspace: host (each workspace has its own subdomain; the default), path (/w/{workspace} in the address, for sites without wildcard DNS) or sole (this installation has exactly one workspace).",
+            "x-beam-config": {
+                "ceiling": "host",
+                "effect": "deploy",
+                "secret": false,
+                "merge": "replace",
+                "env": "BEAM_TENANCY_TOPOLOGY"
+            }
+        },
         "bind_tenant_model": {
             "type": [
                 "string",
@@ -208,6 +220,7 @@
         }
     },
     "required": [
+        "topology",
         "bind_tenant_model",
         "seat_roles",
         "seat_role_permissions",
