@@ -15,6 +15,8 @@ use Splicewire\Beam\Config\ConfigSection;
 class TenancySection extends ConfigSection
 {
     public function __construct(
+        #[Title('Workspace addressing'), Description('How a request names its workspace: host (each workspace has its own subdomain; the default), path (/w/{workspace} in the address, for sites without wildcard DNS) or sole (this installation has exactly one workspace).'), ConfigKey(env: 'BEAM_TENANCY_TOPOLOGY')]
+        public string $topology,
         #[Title('Bind tenant model'), Description('Use the package\'s own Tenant model for tenancy when the host has not configured one.'), ConfigKey(env: 'BEAM_TENANCY_BIND_TENANT_MODEL')]
         public bool|string $bind_tenant_model,
         #[Title('Seat roles'), Description('Which tenant role each workspace membership tier receives. Seating a member grants this role and removes the other mapped roles.'), ConfigKey]

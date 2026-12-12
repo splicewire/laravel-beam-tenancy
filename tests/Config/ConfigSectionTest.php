@@ -82,6 +82,7 @@ it('accepts the shipped config and a host override unchanged in shape', function
 
 it('keeps package keys host-tier deploy-only and marks credentials secret', function () {
     $ordinary = [
+        ['topology'],
         ['bind_tenant_model'],
         ['config_overrides', 'legacy_data'],
         ['machine_identity', 'kinds'],

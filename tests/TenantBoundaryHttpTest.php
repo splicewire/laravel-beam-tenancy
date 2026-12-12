@@ -130,6 +130,7 @@ class TenantBoundaryHttpTest extends TestCase
         $section = $sections->get('beam.tenancy');
         $this->assertNotNull($section);
         $this->assertSame('splicewire/laravel-beam-tenancy', $section->owner);
+        $this->assertSame(\Splicewire\Beam\Tenancy\Config\TenancySection::class, $section->section);
         $this->assertFalse($sections->has('tower.tenancy'));
     }
 

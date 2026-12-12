@@ -24,10 +24,6 @@ class TenantBoundaryServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->callAfterResolving(\Splicewire\Beam\Config\ConfigSectionRegistry::class, static function ($sections): void {
-            $sections->section(\Splicewire\Beam\Tenancy\Config\TenantTopologySection::class,
-                owner: 'splicewire/laravel-beam-tenancy', packageFile: __DIR__.'/../config/beam/tenancy.php');
-        });
         $this->app->booting(function (): void {
             foreach (TenantTopology::configured()->reservedPrefixes() as $prefix) {
                 config()->push('beam.ux.site.reserved_prefixes', $prefix);
