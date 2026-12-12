@@ -34,13 +34,13 @@ enum TenantTopology: string
      */
     public static function configured(): self
     {
-        $value = config('beam.tenancy.topology', self::Host->value);
+        $value = config('beam.tenancy.topology');
 
         $topology = is_string($value) ? self::tryFrom($value) : null;
 
         if ($topology === null) {
             throw new InvalidArgumentException(sprintf(
-                'beam.tenancy.topology must be exactly one of [%s]; got %s. One install names its tenant one way.',
+                'beam.tenancy.topology must be exactly one of [%s]; got %s. One install names its tenant one way. Rebuild the config cache after renaming TOWER_TENANCY_TOPOLOGY to BEAM_TENANCY_TOPOLOGY.',
                 implode(', ', array_column(self::cases(), 'value')),
                 is_string($value) ? "'{$value}'" : get_debug_type($value),
             ));
@@ -53,8 +53,11 @@ enum TenantTopology: string
     public const DEFAULT_POLICY = [EnsureTenantNotSuspended::class];
 
     /**
-     * The middleware a tenant route group runs, in order: the group, identification, the tenant-state policy, the
+     * The middleware a tenant route group declares, in array order: the group, identification, the tenant-state policy, the
      * central-domain guard (host only), the host's authentication, then membership.
+     *
+     * Laravel then applies middleware priority: the central-domain guard runs before identification.
+     * This declaration array is not the resolved execution order.
      *
      * With the defaults, `host` is the flagship's tenant `api/v1` stack exactly. A group with another documented
      * shape keeps it: a guest-token group without the write block, a public group with no authentication and no
